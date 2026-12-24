@@ -53,6 +53,7 @@ const checkPin = (req, res, next) => {
     }
     return res.status(401).json({ errormessage: "PIN код буруу байна" });
   }
+  req.card.tryCount = 0;
   next();
 };
 const checkBalance = (req, res, next) => {
