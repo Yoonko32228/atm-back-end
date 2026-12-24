@@ -43,15 +43,22 @@ const checkCard = (req, res, next) => {
   next();
 };
 const checkPin = (req, res, next) => {
-  if (req.card.isLocked)
+  if (req.card.isLocked) {
+    console.log(req.card.isLocked);
+
     return res.status(403).json({ errormessage: "Карт түгжигдсэн байна" });
+  }
   if (req.body.pin !== req.card.pin) {
     req.card.tryCount++;
+
     if (req.card.tryCount < 4) {
       req.card.isLocked = true;
       return res.status(403).json({ errormessage: "Карт түгжигдлээ" });
     }
-    return res.status(401).json({ errormessage: "PIN код буруу байна" });
+    return res.status(401).json({
+      errormessage: "PIN код буруу байна",
+      remainingAttempts: 3 - req.card.tryCount,
+    });
   }
   req.card.tryCount = 0;
   next();
