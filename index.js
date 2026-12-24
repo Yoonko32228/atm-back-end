@@ -37,7 +37,7 @@ app.use(logger);
 const checkCard = (req, res, next) => {
   const card = cards.find((card) => card.number === req.body.number);
   if (!card) {
-    return res.status(401).json({ errormessage: "Карт олдсонгүй" });
+    return res.status(400).json({ errorMessage: "Карт олдсонгүй" });
   }
   req.card = card;
   next();
@@ -46,17 +46,17 @@ const checkPin = (req, res, next) => {
   if (req.card.isLocked) {
     console.log(req.card.isLocked);
 
-    return res.status(403).json({ errormessage: "Карт түгжигдсэн байна" });
+    return res.status(403).json({ errorMessage: "Карт түгжигдсэн байна" });
   }
   if (req.body.pin !== req.card.pin) {
     req.card.tryCount++;
 
-    if (req.card.tryCount < 4) {
+    if (req.card.tryCount >= 3) {
       req.card.isLocked = true;
-      return res.status(403).json({ errormessage: "Карт түгжигдлээ" });
+      return res.status(403).json({ errorMessage: "Карт түгжигдлээ" });
     }
-    return res.status(401).json({
-      errormessage: "PIN код буруу байна",
+    return res.status(400).json({
+      errorMessage: "PIN код буруу байна",
       remainingAttempts: 3 - req.card.tryCount,
     });
   }
@@ -64,12 +64,14 @@ const checkPin = (req, res, next) => {
   next();
 };
 const checkBalance = (req, res, next) => {
+  if (!amount)
+    return res.status(400).json({ errorMessage: "Мөнгөн дүнгээ оруул" });
   const amount = Number(req.body.amount);
   if (amount <= 0) {
-    return res.status(400).json({ errormessage: "Мөнгөн дүн буруу байна" });
+    return res.status(400).json({ errorMessage: "Мөнгөн дүн буруу байна" });
   }
   if (req.card.balance < amount) {
-    return res.status(401).json({ errormessage: "Үлдэгдэл хүрэлцэхгүй байна" });
+    return res.status(400).json({ errorMessage: "Үлдэгдэл хүрэлцэхгүй байна" });
   }
   next();
 };
@@ -83,7 +85,7 @@ app.post("/balance", checkCard, checkPin, (req, res) => {
     balance: req.card.balance,
   });
 });
-app.post("/deposit", checkCard, checkPin, checkBalance, (req, res) => {
+app.post("/deposit", checkCard, checkPin, (req, res) => {
   req.card.balance += Number(req.body.amount);
   res.status(200).json({
     message: "Мөнгө амжилттай нэмлээ",
